@@ -11,8 +11,21 @@ export class AuthService {
   ) {}
 
   async login(email: string, pass: string) {
-    const user = await this.usersService.findByEmail(email); // include password + role relation
-    if (!user || !(await bcrypt.compare(pass, user.password_hash))) {
+    let user;
+    try {
+      user = await this.usersService.findByEmail(email);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+      throw error;
+    }
+
+    if (!user.is_active) {
+      throw new UnauthorizedException('Account is deactivated');
+    }
+
+    if (!(await bcrypt.compare(pass, user.password_hash))) {
       throw new UnauthorizedException('Invalid credentials');
     }
 

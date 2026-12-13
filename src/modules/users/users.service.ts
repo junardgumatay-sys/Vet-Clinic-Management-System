@@ -51,7 +51,14 @@ export class UsersService {
 
   async remove(id: string) {
     const user = await this.findOne(id);
-    return this.userRepo.remove(user);
+    user.is_active = false;
+    user.refresh_token_hash = null;
+    await this.userRepo.save(user);
+
+    return {
+      message: 'User account deactivated successfully',
+      user_id: user.user_id,
+    };
   }
 
   async findProfileById(userId: string) {
