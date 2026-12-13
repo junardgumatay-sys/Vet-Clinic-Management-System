@@ -24,7 +24,9 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    const existing = await this.usersService.findByEmail(dto.email).catch(() => null);
+    const existing = await this.usersService
+      .findByEmail(dto.email)
+      .catch(() => null);
     if (existing) {
       throw new ConflictException('Email is already registered');
     }
@@ -106,4 +108,37 @@ export class AuthService {
     };
   }
 
+  async login(email: string, pass: string) {
+    let user;
+    try {
+      user = await this.usersService.findByEmail(email);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+      throw error;
+    }
+
+    if (!user.is_active) {
+      throw new UnauthorizedException('Account is deactivated');
+    }
+
+    if (!(await bcrypt.compare(pass, user.password_hash))) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const payload = {
+      sub: user.user_id,
+      email: user.email,
+      role: user.role,
+    };
+
+    return {
+      access_token: await this.jwtService.signAsync(payload),
+    };
+  }
+
+  async getProfile(userId: string) {
+    return this.usersService.findProfileById(userId);
+  }
 }
