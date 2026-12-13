@@ -2,14 +2,17 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreatePrescriptionDto } from './dto/create-prescription.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Prescription } from './entities/prescription.entity';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { UpdatePrescriptionDto } from './dto/update-prescription.dto';
+import { PrescriptionDetail } from '../prescription_details/entities/prescription_detail.entity';
+import { Medicine } from '../medicines/entities/medicine.entity';
 
 @Injectable()
 export class PrescriptionsService {
   constructor(
     @InjectRepository(Prescription)
     private readonly prescriptionRepository: Repository<Prescription>,
+    private readonly dataSource: DataSource,
   ) {}
 
   create(createPrescriptionDto: CreatePrescriptionDto) {
@@ -55,8 +58,43 @@ export class PrescriptionsService {
   }
 
   async remove(id: string) {
-    const prescription = await this.findOne(id);
-    return this.prescriptionRepository.remove(prescription);
+    return this.dataSource.transaction(async (manager) => {
+      const prescription = await manager.findOne(Prescription, {
+        where: { prescription_id: id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!prescription) {
+        throw new NotFoundException(`Prescription with ID "${id}" not found`);
+      }
+
+      const details = await manager.find(PrescriptionDetail, {
+        where: { prescription_id: id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const quantitiesByMedicine = new Map<string, number>();
+      for (const detail of details) {
+        quantitiesByMedicine.set(
+          detail.medicine_id,
+          (quantitiesByMedicine.get(detail.medicine_id) ?? 0) + detail.quantity,
+        );
+      }
+
+      for (const [medicineId, quantity] of [...quantitiesByMedicine].sort(
+        ([left], [right]) => left.localeCompare(right),
+      )) {
+        const medicine = await manager.findOne(Medicine, {
+          where: { medicine_id: medicineId },
+          lock: { mode: 'pessimistic_write' },
+        });
+        if (!medicine) {
+          throw new NotFoundException(`Medicine with ID "${medicineId}" not found`);
+        }
+        medicine.stock_quantity += quantity;
+        await manager.save(medicine);
+      }
+
+      return manager.remove(prescription);
+    });
   }
 
 }

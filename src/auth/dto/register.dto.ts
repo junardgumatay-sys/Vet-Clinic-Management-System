@@ -3,10 +3,11 @@ import {
     IsEmail,
     IsIn,
     IsNotEmpty,
-    IsOptional,
     IsString,
+    IsUUID,
     MaxLength,
     MinLength,
+    ValidateIf,
 } from 'class-validator';
 
 export class RegisterDto {
@@ -26,39 +27,46 @@ export class RegisterDto {
     @ApiProperty({
         example: 'Owner',
         enum: ['Admin', 'Veterinarian', 'Receptionist', 'Owner'],
+        description: 'Public registration only accepts Owner; staff roles require an Admin.',
     })
     @IsString()
     @IsNotEmpty()
     @IsIn(['Admin', 'Veterinarian', 'Receptionist', 'Owner'])
     role: string;
 
-    @ApiProperty({ example: 'Juan' })
+    @ApiProperty({ example: 'Juan', maxLength: 50 })
     @IsString()
     @IsNotEmpty()
+    @MaxLength(50)
     first_name: string;
 
-    @ApiProperty({ example: 'Dela Cruz' })
+    @ApiProperty({ example: 'Dela Cruz', maxLength: 50 })
     @IsString()
     @IsNotEmpty()
+    @MaxLength(50)
     last_name: string;
 
-    @ApiPropertyOptional({ example: '09171234567' })
-    @IsOptional()
+    @ApiProperty({ example: '09171234567', maxLength: 20 })
     @IsString()
-    phone_number?: string;
+    @IsNotEmpty()
+    @MaxLength(20)
+    phone_number: string;
 
     @ApiPropertyOptional({ example: '123 Rizal St, Butuan City', description: 'Used when role is Owner' })
-    @IsOptional()
+    @ValidateIf((dto: RegisterDto) => dto.role === 'Owner')
     @IsString()
     address?: string;
 
-    @ApiPropertyOptional({ example: 'PRC-12345', description: 'Used when role is Veterinarian' })
-    @IsOptional()
+    @ApiPropertyOptional({ example: 'PRC-12345', description: 'Required when role is Veterinarian' })
+    @ValidateIf((dto: RegisterDto) => dto.role === 'Veterinarian')
     @IsString()
-    license_number?: string;
+    @IsNotEmpty()
+    @MaxLength(50)
+    license_number: string;
 
-    @ApiPropertyOptional({ example: 'Small Animal Medicine', description: 'Used when role is Veterinarian' })
-    @IsOptional()
-    @IsString()
-    specialization?: string;
+    @ApiPropertyOptional({ example: 'UUID', description: 'Required when role is Veterinarian' })
+    @ValidateIf((dto: RegisterDto) => dto.role === 'Veterinarian')
+    @IsUUID()
+    @IsNotEmpty()
+    specialty_id: string;
 }

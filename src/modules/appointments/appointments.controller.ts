@@ -1,8 +1,9 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe, Query } from '@nestjs/common';
 import { AppointmentsService } from './appointments.service';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
 import { UpdateAppointmentDto } from './dto/update-appointment.dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { QueryAppointmentsDto } from './dto/query-appointments.dto';
 
 @ApiTags('Appointments')
 @ApiBearerAuth()
@@ -16,8 +17,8 @@ export class AppointmentsController {
   }
 
   @Get()
-  findAll() {
-    return this.appointmentsService.findAll();
+  findAll(@Query() query: QueryAppointmentsDto) {
+    return this.appointmentsService.findAll(query);
   }
 
   @Get(':id')

@@ -8,7 +8,18 @@ describe('PrescriptionDetailsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PrescriptionDetailsController],
-      providers: [PrescriptionDetailsService],
+      providers: [
+        {
+          provide: PrescriptionDetailsService,
+          useValue: {
+            create: jest.fn(),
+            findAll: jest.fn(),
+            findOne: jest.fn(),
+            update: jest.fn(),
+            remove: jest.fn(),
+          },
+        },
+      ],
     }).compile();
 
     controller = module.get<PrescriptionDetailsController>(PrescriptionDetailsController);

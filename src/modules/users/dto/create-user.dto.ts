@@ -1,7 +1,7 @@
-import { IsIn, IsNotEmpty, IsString, MaxLength, MinLength } from "class-validator";
+import { IsEmail, IsIn, IsNotEmpty, IsString, MaxLength, MinLength } from "class-validator";
 
 export class CreateUserDto {
-    @IsString()
+    @IsEmail()
     @IsNotEmpty()
     @MaxLength(100)
     email: string

@@ -16,7 +16,7 @@ export class UsersService {
   async create(createUserDto: CreateUserDto) {
     const hashedPassword = await bcrypt.hash(createUserDto.password, 10);
     const user = this.userRepo.create({
-      email: createUserDto.email,
+      email: createUserDto.email.trim().toLowerCase(),
       password_hash: hashedPassword,
       role: createUserDto.role
     });
@@ -36,7 +36,10 @@ export class UsersService {
   }
 
   async findByEmail(email: string) {
-    const user = await this.userRepo.findOneBy({ email });
+    const user = await this.userRepo
+      .createQueryBuilder('user')
+      .where('LOWER(user.email) = LOWER(:email)', { email: email.trim() })
+      .getOne();
     if (!user) {
       throw new NotFoundException(`User with email "${email}" not found`);
     }
@@ -45,7 +48,15 @@ export class UsersService {
 
   async update(id: string, updateUserDto: UpdateUserDto) {
     const user = await this.findOne(id);
-    Object.assign(user, updateUserDto);
+    if (updateUserDto.email !== undefined) {
+      user.email = updateUserDto.email.trim().toLowerCase();
+    }
+    if (updateUserDto.role !== undefined) {
+      user.role = updateUserDto.role;
+    }
+    if (updateUserDto.password !== undefined) {
+      user.password_hash = await bcrypt.hash(updateUserDto.password, 10);
+    }
     return this.userRepo.save(user);
   }
 
