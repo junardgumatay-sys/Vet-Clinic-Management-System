@@ -26,10 +26,12 @@ export class MedicalRecordsService {
         throw new NotFoundException(`Appointment with ID "${createMedicalRecordDto.appointment_id}" not found`);
       }
       const medicalRecord = manager.create(MedicalRecord, {
-        ...createMedicalRecordDto,
+        appointment_id: createMedicalRecordDto.appointment_id,
         pet_id: appointment.pet_id,
         vet_id: appointment.vet_id,
         visit_date: appointment.appointment_date,
+        diagnosis: createMedicalRecordDto.diagnosis,
+        treatment_plan: createMedicalRecordDto.treatment_plan,
       });
       return manager.save(medicalRecord);
     });

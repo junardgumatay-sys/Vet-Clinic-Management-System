@@ -1,6 +1,6 @@
 import { IsDateString, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
 
-export class CreateVacinationDto {
+export class CreateVaccinationDto {
     @IsUUID()
     @IsNotEmpty()
     pet_id: string

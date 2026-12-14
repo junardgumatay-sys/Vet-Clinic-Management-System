@@ -133,11 +133,13 @@ export class AppointmentsService {
         const currentStatus = await manager.findOne(AppointmentStatus, {
           where: { appointment_status_id: appointment.appointment_status_id },
         });
-        if (currentStatus?.name !== 'Scheduled' || nextStatusName) {
+        if (currentStatus?.name !== 'Scheduled') {
           throw new BadRequestException('Only scheduled appointments can be rescheduled');
         }
         await this.lockVeterinarian(manager, vetId);
-        await this.ensureNoOverlap(manager, vetId, appointmentDate, id);
+        if (!nextStatusName || nextStatusName === 'Scheduled') {
+          await this.ensureNoOverlap(manager, vetId, appointmentDate, id);
+        }
       }
 
       Object.assign(appointment, updateAppointmentDto, {
@@ -215,6 +217,15 @@ export class AppointmentsService {
     currentStatusId: string,
     nextStatusId: string,
   ): Promise<string> {
+    if (currentStatusId === nextStatusId) {
+      const current = await manager.findOne(AppointmentStatus, {
+        where: { appointment_status_id: currentStatusId },
+      });
+      if (!current) {
+        throw new BadRequestException('Invalid appointment status transition');
+      }
+      return current.name;
+    }
     const [current, next] = await Promise.all([
       manager.findOne(AppointmentStatus, { where: { appointment_status_id: currentStatusId } }),
       manager.findOne(AppointmentStatus, { where: { appointment_status_id: nextStatusId } }),

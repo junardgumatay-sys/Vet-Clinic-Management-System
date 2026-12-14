@@ -24,13 +24,20 @@ export class PrescriptionDetailsService {
         manager,
         createPrescriptionDetailDto.medicine_id,
       );
+      this.ensurePriceConfigured(medicine);
       this.ensureStockAvailable(medicine, createPrescriptionDetailDto.quantity);
       medicine.stock_quantity -= createPrescriptionDetailDto.quantity;
       await manager.save(medicine);
 
       const detail = manager.create(
         PrescriptionDetail,
-        { ...createPrescriptionDetailDto, unit_price: medicine.unit_price ?? 0 },
+        {
+          prescription_id: createPrescriptionDetailDto.prescription_id,
+          medicine_id: createPrescriptionDetailDto.medicine_id,
+          dosage: createPrescriptionDetailDto.dosage,
+          quantity: createPrescriptionDetailDto.quantity,
+          unit_price: medicine.unit_price,
+        },
       );
       return manager.save(detail);
     });
@@ -80,6 +87,7 @@ export class PrescriptionDetailsService {
 
       const previousMedicine = medicines.get(detail.medicine_id)!;
       const nextMedicine = medicines.get(nextMedicineId)!;
+      this.ensurePriceConfigured(nextMedicine);
 
       if (detail.medicine_id === nextMedicineId) {
         const quantityIncrease = nextQuantity - detail.quantity;
@@ -94,7 +102,7 @@ export class PrescriptionDetailsService {
       }
 
       Object.assign(detail, updatePrescriptionDetailDto);
-      detail.unit_price = nextMedicine.unit_price ?? 0;
+      detail.unit_price = nextMedicine.unit_price;
       return manager.save(detail);
     });
   }
@@ -135,6 +143,12 @@ export class PrescriptionDetailsService {
       throw new ConflictException(
         `Insufficient stock for medicine "${medicine.name}"`,
       );
+    }
+  }
+
+  private ensurePriceConfigured(medicine: Medicine) {
+    if (medicine.unit_price === null || medicine.unit_price === undefined) {
+      throw new ConflictException(`A unit price is not configured for medicine "${medicine.name}"`);
     }
   }
 }

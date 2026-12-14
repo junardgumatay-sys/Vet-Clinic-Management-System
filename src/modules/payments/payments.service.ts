@@ -19,7 +19,15 @@ export class PaymentsService {
   create(createPaymentDto: CreatePaymentDto) {
     return this.dataSource.transaction(async (manager) => {
       const amount = await this.calculateAmount(manager, createPaymentDto.appointment_id);
-      const payment = manager.create(Payment, { ...createPaymentDto, amount });
+      const payment = manager.create(Payment, {
+        appointment_id: createPaymentDto.appointment_id,
+        payment_status_id: createPaymentDto.payment_status_id,
+        payment_method_id: createPaymentDto.payment_method_id,
+        paid_at: createPaymentDto.paid_at
+          ? new Date(createPaymentDto.paid_at)
+          : undefined,
+        amount,
+      });
       return manager.save(payment);
     });
   }

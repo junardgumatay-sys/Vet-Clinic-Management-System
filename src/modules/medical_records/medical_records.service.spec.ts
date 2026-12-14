@@ -10,7 +10,12 @@ describe('MedicalRecordsService', () => {
     findAndCount: jest.fn().mockResolvedValue([[], 0]),
     findOne: jest.fn(),
   };
-  const dataSource = { transaction: jest.fn() };
+  const manager = {
+    findOne: jest.fn(),
+    create: jest.fn((_entity, values) => values),
+    save: jest.fn((record) => record),
+  };
+  const dataSource = { transaction: jest.fn((callback) => callback(manager)) };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -35,6 +40,28 @@ describe('MedicalRecordsService', () => {
       where: { pet: { owner: { user_id: 'owner-user-id' } } },
       skip: 5,
       take: 5,
+    }));
+  });
+
+  it('derives pet, vet, and visit date from the appointment', async () => {
+    const appointmentDate = new Date('2026-12-15T10:00:00.000Z');
+    manager.findOne.mockResolvedValue({
+      appointment_id: 'appointment-id',
+      pet_id: 'appointment-pet-id',
+      vet_id: 'appointment-vet-id',
+      appointment_date: appointmentDate,
+    });
+
+    await service.create({
+      appointment_id: 'appointment-id',
+      diagnosis: 'Healthy',
+    } as any);
+
+    expect(manager.create).toHaveBeenCalledWith(MedicalRecord, expect.objectContaining({
+      appointment_id: 'appointment-id',
+      pet_id: 'appointment-pet-id',
+      vet_id: 'appointment-vet-id',
+      visit_date: appointmentDate,
     }));
   });
 });

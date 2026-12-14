@@ -1,17 +1,17 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { VacinationsService } from './vacinations.service';
+import { VaccinationsService } from './vacinations.service';
 import { Vaccination } from './entities/vacination.entity';
 
-describe('VacinationsService', () => {
-  let service: VacinationsService;
+describe('VaccinationsService', () => {
+  let service: VaccinationsService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [VacinationsService, { provide: getRepositoryToken(Vaccination), useValue: {} }],
+      providers: [VaccinationsService, { provide: getRepositoryToken(Vaccination), useValue: {} }],
     }).compile();
 
-    service = module.get<VacinationsService>(VacinationsService);
+    service = module.get<VaccinationsService>(VaccinationsService);
   });
 
   it('should be defined', () => {

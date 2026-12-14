@@ -77,6 +77,14 @@ All non-public routes require a bearer token, and routes without role metadata a
 
 Owner scoping is enforced in service queries using the authenticated user's owner profile; request-supplied owner IDs do not grant access. Production Swagger is disabled regardless of `ENABLE_SWAGGER`.
 
+Authentication endpoints are limited to 5 requests per minute per client IP; all other endpoints have a 100 request per minute default. Passwords must be at least 12 characters. For local API exploration, run with `NODE_ENV=development` to expose Swagger at `/api/docs`; never change a production process to development, since it also enables TypeORM synchronization.
+
+Medical records take their pet, veterinarian, and visit date from the referenced appointment. Prescription line prices are snapshotted from the medicine record, and payment amounts are calculated from the appointment's prescription lines. Medicine inventory edits use a signed `stock_adjustment` rather than an absolute stock count. Appointment creation requires a future date and the `Scheduled` status; only scheduled appointments block overlapping slots.
+
+List endpoints for medical records, payments, and prescriptions accept `page` and `limit` (maximum 100). Pet deletion deactivates the pet; medical records, payments, and vaccinations use soft deletes. Vaccinations use the canonical `/vaccinations` route and `vaccine_name` field. The `1797400000000-IntegrityAndNaming` migration adds the index/soft-delete columns, repairs existing medical-record links, and renames the legacy vaccination table and columns.
+
+E2E tests use the shared `configureApp` setup, including the `/api/v1` prefix. Run them only with `NODE_ENV=test` and a dedicated `DB_NAME` ending in `_test`; the suite refuses to start otherwise.
+
 The seed command requires `ADMIN_SEED_PASSWORD` (minimum 12 characters) when creating the seeded admin. It requires `ADMIN_SEED_FIRST_NAME`, `ADMIN_SEED_LAST_NAME`, and `ADMIN_SEED_PHONE_NUMBER` when creating a missing admin profile. Store these values in a deployment secret store, not source control.
 
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.

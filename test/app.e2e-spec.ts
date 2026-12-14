@@ -61,7 +61,7 @@ describe('Appointments & RBAC Lifecycle (e2e)', () => {
       ownerUser = await userRepo.save(
         userRepo.create({
           email: ownerEmail,
-          password_hash: await bcrypt.hash('Owner@123', 10),
+          password_hash: await bcrypt.hash('Owner@1234#Pass', 10),
           role: UserRole.OWNER,
         }),
       );
@@ -69,7 +69,7 @@ describe('Appointments & RBAC Lifecycle (e2e)', () => {
 
     const ownerLogin = await request(app.getHttpServer())
       .post(`${api}/auth/login`)
-      .send({ email: ownerEmail, password: 'Owner@123' });
+      .send({ email: ownerEmail, password: 'Owner@1234#Pass' });
     expect([200, 201]).toContain(ownerLogin.status);
     ownerToken = ownerLogin.body.access_token;
 
@@ -84,7 +84,7 @@ describe('Appointments & RBAC Lifecycle (e2e)', () => {
       vetUser = await userRepo.save(
         userRepo.create({
           email: 'e2e-vet@vetclinic.com',
-          password_hash: await bcrypt.hash('Vet@123', 10),
+          password_hash: await bcrypt.hash('Vet@1234#Pass', 10),
           role: UserRole.VETERINARIAN,
         }),
       );
@@ -150,6 +150,8 @@ describe('Appointments & RBAC Lifecycle (e2e)', () => {
       };
       pet = await petRepo.save(petRepo.create(petData));
     }
+    pet.is_active = true;
+    await petRepo.save(pet);
     testPetId = pet.pet_id;
 
     const otherOwnerEmail = 'e2e-other-owner@vetclinic.com';
@@ -157,7 +159,7 @@ describe('Appointments & RBAC Lifecycle (e2e)', () => {
     if (!otherOwnerUser) {
       otherOwnerUser = await userRepo.save(userRepo.create({
         email: otherOwnerEmail,
-        password_hash: await bcrypt.hash('OtherOwner@123', 10),
+        password_hash: await bcrypt.hash('OtherOwner@1234#Pass', 10),
         role: UserRole.OWNER,
       }));
     }

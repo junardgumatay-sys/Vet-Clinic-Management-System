@@ -17,7 +17,7 @@ import { ReceptionistsModule } from './modules/receptionists/receptionists.modul
 import { OwnersModule } from './modules/owners/owners.module';
 import { VeterinariansModule } from './modules/veterinarians/veterinarians.module';
 import { PetsModule } from './modules/pets/pets.module';
-import { VacinationsModule } from './modules/vacinations/vacinations.module';
+import { VaccinationsModule } from './modules/vacinations/vacinations.module';
 import { PrescriptionDetailsModule } from './modules/prescription_details/prescription_details.module';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { MedicalRecordsModule } from './modules/medical_records/medical_records.module';
@@ -109,7 +109,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
     PetsModule,
 
-    VacinationsModule,
+    VaccinationsModule,
 
     PrescriptionDetailsModule,
 

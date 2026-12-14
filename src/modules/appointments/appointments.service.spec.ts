@@ -35,7 +35,7 @@ describe('AppointmentsService', () => {
     jest.clearAllMocks();
     manager.findOne.mockImplementation(async (entity) => {
       if (entity === AppointmentStatus) return { name: 'Scheduled' };
-      if (entity === Pet) return { pet_id: 'pet-id' };
+      if (entity === Pet) return { pet_id: 'pet-id', is_active: true };
       if (entity === Veterinarian) return { vet_id: 'vet-id' };
       return { appointment_id: 'appointment-id', appointment_status_id: 'scheduled-id' };
     });
@@ -88,7 +88,7 @@ describe('AppointmentsService', () => {
 
   it('rejects owner-created appointments with a non-scheduled status', async () => {
     manager.findOne
-      .mockResolvedValueOnce({ pet_id: 'pet-id' })
+      .mockResolvedValueOnce({ pet_id: 'pet-id', is_active: true })
       .mockResolvedValueOnce({ name: 'Completed' });
 
     await expect(service.create({

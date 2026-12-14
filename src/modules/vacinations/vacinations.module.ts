@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
-import { VacinationsService } from './vacinations.service';
-import { VacinationsController } from './vacinations.controller';
+import { VaccinationsService } from './vacinations.service';
+import { VaccinationsController } from './vacinations.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Vaccination } from './entities/vacination.entity';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Vaccination])],
-  controllers: [VacinationsController],
-  providers: [VacinationsService],
+  controllers: [VaccinationsController],
+  providers: [VaccinationsService],
 })
-export class VacinationsModule {}
+export class VaccinationsModule {}

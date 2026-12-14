@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe } from '@nestjs/common';
-import { VacinationsService } from './vacinations.service';
-import { CreateVacinationDto } from './dto/create-vacination.dto';
-import { UpdateVacinationDto } from './dto/update-vacination.dto';
+import { VaccinationsService } from './vacinations.service';
+import { CreateVaccinationDto } from './dto/create-vacination.dto';
+import { UpdateVaccinationDto } from './dto/update-vacination.dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { CLINICAL_STAFF_ROLES } from '../../auth/role-groups';
@@ -10,12 +10,12 @@ import { CLINICAL_STAFF_ROLES } from '../../auth/role-groups';
 @ApiBearerAuth()
 @Controller('vaccinations')
 @Roles(...CLINICAL_STAFF_ROLES)
-export class VacinationsController {
-  constructor(private readonly vacinationsService: VacinationsService) {}
+export class VaccinationsController {
+  constructor(private readonly vacinationsService: VaccinationsService) {}
 
   @Post()
-  create(@Body() createVacinationDto: CreateVacinationDto) {
-    return this.vacinationsService.create(createVacinationDto);
+  create(@Body() createVaccinationDto: CreateVaccinationDto) {
+    return this.vacinationsService.create(createVaccinationDto);
   }
 
   @Get()
@@ -29,8 +29,8 @@ export class VacinationsController {
   }
 
   @Patch(':id')
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() updateVacinationDto: UpdateVacinationDto) {
-    return this.vacinationsService.update(id, updateVacinationDto);
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() updateVaccinationDto: UpdateVaccinationDto) {
+    return this.vacinationsService.update(id, updateVaccinationDto);
   }
 
   @Delete(':id')

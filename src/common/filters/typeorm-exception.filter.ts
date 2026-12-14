@@ -12,7 +12,7 @@ export class TypeOrmExceptionFilter implements ExceptionFilter {
         const driverError = exception.driverError as {
             code?: string;
         };
-        this.logger.error(exception.message, exception.stack);
+        this.logger.error(`Database query failed with code ${driverError?.code ?? 'unknown'}`);
 
         let status = HttpStatus.INTERNAL_SERVER_ERROR;
         let message = 'Database error occurred';
