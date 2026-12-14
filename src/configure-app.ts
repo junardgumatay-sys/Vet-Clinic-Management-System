@@ -9,11 +9,16 @@ export function configureApp(
   options: { isProduction?: boolean } = {},
 ) {
   const isProduction = options.isProduction ?? process.env.NODE_ENV === 'production';
-  const allowedOrigins = process.env.FRONTEND_URL
-    ? process.env.FRONTEND_URL.split(',').map((origin) => origin.trim())
-    : isProduction
-      ? false
-      : ['http://localhost:5173', 'http://localhost:3001'];
+  const configuredOrigins = process.env.FRONTEND_URL
+    ?.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  const localOrigins = ['http://localhost:5173', 'http://localhost:3001'];
+  const allowedOrigins = isProduction
+    ? configuredOrigins?.length
+      ? configuredOrigins
+      : false
+    : [...new Set([...localOrigins, ...(configuredOrigins ?? [])])];
 
   app.enableCors({
     origin: allowedOrigins,
