@@ -1,0 +1,23 @@
+npx tsc --noEmit -p tsconfig.build.json    # missing imports, methods, properties
+npm run lint
+npm test
+npm run test:e2e                           # needs the database running
+
+@Injectable() on a service	- Nest can't resolve dependencies of X at startup
+Service missing from a module's providers	- Same error
+TypeOrmModule.forFeature([Entity]) in a module	- Repository can't be resolved at startup
+A module's exports (e.g. UsersService)	- Another module (e.g. Auth) can't resolve it
+Module import in app.module.ts	- All of that module's routes return 404
+A controller method or its decorator (@Get, @Post)	- That one route returns 404
+@Public() on login	- Login returns 401
+JwtStrategy in AuthModule providers	- Every protected route returns 401
+An APP_GUARD in app.module.ts	- Auth or role checks silently stop working
+@Column / @Entity / @JoinColumn	- Compile error, or column ... does not exist, or relations come back missing
+@Exclude() on password_hash	- Password hashes leak in responses
+setGlobalPrefix('api/v1')	- Routes move from /api/v1/... to /...
+ValidationPipe in main.ts	- Bad input is accepted instead of returning 400
+A NotFoundException check in a service	- Returns 200 with empty body, or crashes on null
+await or return in a service - Empty or wrong response, or unhandled promise errors
+A .env key (e.g. JWT_SECRET, DB_HOST)	- Joi validation error at startup naming the key
+Seeded statuses (Scheduled, Pending, etc.)	- Creating appointments or payments fails with an FK error
+A migration file or migration:run skipped	- relation "users" does not exist

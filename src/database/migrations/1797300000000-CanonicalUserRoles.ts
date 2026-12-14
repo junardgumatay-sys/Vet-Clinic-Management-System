@@ -9,6 +9,7 @@ export class CanonicalUserRoles1797300000000 implements MigrationInterface {
       SET "role" = CASE upper("role")
         WHEN 'ADMIN' THEN 'Admin'
         WHEN 'VETERINARIAN' THEN 'Veterinarian'
+        WHEN 'VET' THEN 'Veterinarian'
         WHEN 'RECEPTIONIST' THEN 'Receptionist'
         WHEN 'OWNER' THEN 'Owner'
         ELSE "role"

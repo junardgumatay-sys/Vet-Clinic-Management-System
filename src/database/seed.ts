@@ -14,6 +14,26 @@ async function bootstrap() {
     const app = await NestFactory.createApplicationContext(AppModule);
     const dataSource = app.get(DataSource);
 
+    const userRepo = dataSource.getRepository(User);
+    const adminRepo = dataSource.getRepository(Admin);
+    const adminEmail = 'admin@vetclinic.com';
+    const existingAdmin = await userRepo.findOneBy({ email: adminEmail });
+    const existingAdminProfile = existingAdmin
+        ? await adminRepo.findOneBy({ user_id: existingAdmin.user_id })
+        : null;
+    const seedPassword = process.env.ADMIN_SEED_PASSWORD;
+    if (!seedPassword || seedPassword.length < 12) {
+        throw new Error('Seed preflight failed: set ADMIN_SEED_PASSWORD to a unique value of at least 12 characters');
+    }
+    const profileFields = {
+        first_name: process.env.ADMIN_SEED_FIRST_NAME?.trim(),
+        last_name: process.env.ADMIN_SEED_LAST_NAME?.trim(),
+        phone_number: process.env.ADMIN_SEED_PHONE_NUMBER?.trim(),
+    };
+    if (!existingAdminProfile && (!profileFields.first_name || !profileFields.last_name || !profileFields.phone_number)) {
+        throw new Error('Seed preflight failed: set ADMIN_SEED_FIRST_NAME, ADMIN_SEED_LAST_NAME, and ADMIN_SEED_PHONE_NUMBER to create the missing admin profile');
+    }
+
     console.log('🌱 Starting database seed...');
 
     // 1. Seed Species (column is `name`)
@@ -56,25 +76,6 @@ async function bootstrap() {
         }
     }
 
-    const userRepo = dataSource.getRepository(User);
-    const adminRepo = dataSource.getRepository(Admin);
-    const adminEmail = 'admin@vetclinic.com';
-    const existingAdmin = await userRepo.findOneBy({ email: adminEmail });
-    const existingAdminProfile = existingAdmin
-        ? await adminRepo.findOneBy({ user_id: existingAdmin.user_id })
-        : null;
-    const seedPassword = process.env.ADMIN_SEED_PASSWORD;
-    if (!seedPassword || seedPassword.length < 12) {
-        throw new Error('ADMIN_SEED_PASSWORD is required and must be at least 12 characters');
-    }
-    const profileFields = {
-        first_name: process.env.ADMIN_SEED_FIRST_NAME?.trim(),
-        last_name: process.env.ADMIN_SEED_LAST_NAME?.trim(),
-        phone_number: process.env.ADMIN_SEED_PHONE_NUMBER?.trim(),
-    };
-    if (!existingAdminProfile && (!profileFields.first_name || !profileFields.last_name || !profileFields.phone_number)) {
-        throw new Error('ADMIN_SEED_FIRST_NAME, ADMIN_SEED_LAST_NAME, and ADMIN_SEED_PHONE_NUMBER are required to create the seeded admin profile');
-    }
     const password_hash = await bcrypt.hash(seedPassword, 10);
     await dataSource.transaction(async (manager) => {
         const adminUser = existingAdmin
