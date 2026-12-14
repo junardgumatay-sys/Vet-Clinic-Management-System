@@ -28,6 +28,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './auth/guard/jwt-auth.guard';
 import { RolesGuard } from './auth/guard/roles.guard';
 import * as Joi from 'joi';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -56,9 +57,12 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         DB_NAME: Joi.string().required(),
         DB_SSL: Joi.string().valid('true', 'false').default('false'),
         JWT_SECRET: Joi.string().required(),
+        ADMIN_SEED_PASSWORD: Joi.string().min(12).optional(),
         FRONTEND_URL: Joi.string().optional(),
       }),
     }),
+
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
 
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
@@ -74,7 +78,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         synchronize: config.get<string>('NODE_ENV') !== 'production',
         ssl:
           config.get<string>('DB_SSL') === 'true'
-            ? { rejectUnauthorized: false }
+            ? { rejectUnauthorized: true }
             : false,
       }),
     }),
@@ -129,6 +133,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     {
       provide: APP_GUARD,
       useClass: RolesGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
     },
   ],
 })

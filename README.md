@@ -59,6 +59,26 @@ $ npm run test:cov
 
 ## Deployment
 
+### Authorization
+
+All non-public routes require a bearer token, and routes without role metadata are denied. Public access is limited to login and owner registration.
+
+| Resource | Admin | Veterinarian | Receptionist | Owner |
+| --- | --- | --- | --- | --- |
+| Users and administrator/receptionist management | Full | - | - | - |
+| Owners | Read/manage | - | Read/manage | - |
+| Reference data (species, breeds, specialties, statuses, payment methods) | Read/write | Read | Read | Read |
+| Pets | All | All | All | Own pets only; create/update own |
+| Appointments | All | All | All | Own appointments only; create own |
+| Medical records | Full | Full | - | Read own records |
+| Prescriptions and vaccinations | Full | Full | - | - |
+| Medicines | Read/write | Read/write | Read/write | - |
+| Payments | Read/write | - | Read/write | - |
+
+Owner scoping is enforced in service queries using the authenticated user's owner profile; request-supplied owner IDs do not grant access. Production Swagger is disabled regardless of `ENABLE_SWAGGER`.
+
+The seed command requires `ADMIN_SEED_PASSWORD` (minimum 12 characters) when creating the seeded admin. It requires `ADMIN_SEED_FIRST_NAME`, `ADMIN_SEED_LAST_NAME`, and `ADMIN_SEED_PHONE_NUMBER` when creating a missing admin profile. Store these values in a deployment secret store, not source control.
+
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
 
 If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:

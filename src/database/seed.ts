@@ -7,6 +7,8 @@ import { Species } from '../modules/species/entities/species.entity';
 import { AppointmentStatus } from '../modules/appointment_statuses/entities/appointment_status.entity';
 import { PaymentStatus } from '../modules/payment_statuses/entities/payment_status.entity';
 import { PaymentMethod } from '../modules/payment_methods/entities/payment_method.entity';
+import { Admin } from '../modules/admins/entities/admin.entity';
+import { UserRole } from '../common/enums/role.enum';
 
 async function bootstrap() {
     const app = await NestFactory.createApplicationContext(AppModule);
@@ -55,22 +57,45 @@ async function bootstrap() {
     }
 
     const userRepo = dataSource.getRepository(User);
+    const adminRepo = dataSource.getRepository(Admin);
     const adminEmail = 'admin@vetclinic.com';
     const existingAdmin = await userRepo.findOneBy({ email: adminEmail });
-
-    if (!existingAdmin) {
-    const password_hash = await bcrypt.hash('Admin@123', 10);
-    await userRepo.save(
-        userRepo.create({
-            email: adminEmail,
-            password_hash,
-            role: 'ADMIN',
-        }),
-    );
-    console.log('✅ Created default admin: admin@vetclinic.com / Admin@123');
-    } else {
-    console.log('ℹ️  Default admin already exists, skipping.');
+    const existingAdminProfile = existingAdmin
+        ? await adminRepo.findOneBy({ user_id: existingAdmin.user_id })
+        : null;
+    const seedPassword = process.env.ADMIN_SEED_PASSWORD;
+    if (!seedPassword || seedPassword.length < 12) {
+        throw new Error('ADMIN_SEED_PASSWORD is required and must be at least 12 characters');
     }
+    const profileFields = {
+        first_name: process.env.ADMIN_SEED_FIRST_NAME?.trim(),
+        last_name: process.env.ADMIN_SEED_LAST_NAME?.trim(),
+        phone_number: process.env.ADMIN_SEED_PHONE_NUMBER?.trim(),
+    };
+    if (!existingAdminProfile && (!profileFields.first_name || !profileFields.last_name || !profileFields.phone_number)) {
+        throw new Error('ADMIN_SEED_FIRST_NAME, ADMIN_SEED_LAST_NAME, and ADMIN_SEED_PHONE_NUMBER are required to create the seeded admin profile');
+    }
+    const password_hash = await bcrypt.hash(seedPassword, 10);
+    await dataSource.transaction(async (manager) => {
+        const adminUser = existingAdmin
+            ? Object.assign(existingAdmin, { role: UserRole.ADMIN, password_hash })
+            : manager.create(User, {
+                email: adminEmail,
+                password_hash,
+                role: UserRole.ADMIN,
+            });
+        const savedAdmin = await manager.save(adminUser);
+
+        if (!existingAdminProfile) {
+            await manager.save(manager.create(Admin, {
+                user_id: savedAdmin.user_id,
+                first_name: profileFields.first_name!,
+                last_name: profileFields.last_name!,
+                phone_number: profileFields.phone_number!,
+            }));
+        }
+    });
+    console.log(existingAdmin ? 'ℹ️  Seeded administrator account and profile ensured.' : '✅ Created seeded administrator account and profile.');
 
     console.log('🎉 Seeding complete!');
     await app.close();

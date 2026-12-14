@@ -8,7 +8,7 @@ describe('OwnersController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [OwnersController],
-      providers: [OwnersService],
+      providers: [{ provide: OwnersService, useValue: {} }],
     }).compile();
 
     controller = module.get<OwnersController>(OwnersController);

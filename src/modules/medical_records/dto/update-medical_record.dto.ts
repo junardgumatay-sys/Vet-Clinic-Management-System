@@ -1,4 +1,11 @@
-import { PartialType } from '@nestjs/mapped-types';
-import { CreateMedicalRecordDto } from './create-medical_record.dto';
+import { IsOptional, IsString } from 'class-validator';
 
-export class UpdateMedicalRecordDto extends PartialType(CreateMedicalRecordDto) {}
+export class UpdateMedicalRecordDto {
+	@IsOptional()
+	@IsString()
+	diagnosis?: string;
+
+	@IsOptional()
+	@IsString()
+	treatment_plan?: string;
+}

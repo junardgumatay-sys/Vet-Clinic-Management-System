@@ -4,6 +4,7 @@ export class InitialSchema1797091794469 implements MigrationInterface {
     name = 'InitialSchema1797091794469'
 
     public async up(queryRunner: QueryRunner): Promise<void> {
+            await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`);
         await queryRunner.query(`CREATE TABLE "species" ("species_id" uuid NOT NULL DEFAULT uuid_generate_v4(), "name" character varying(50) NOT NULL, CONSTRAINT "UQ_1adf701cac3b2c0f8bacb54774b" UNIQUE ("name"), CONSTRAINT "PK_3f069b22ee055a73807c0fc1bea" PRIMARY KEY ("species_id"))`);
         await queryRunner.query(`CREATE TABLE "breeds" ("breed_id" uuid NOT NULL DEFAULT uuid_generate_v4(), "species_id" uuid NOT NULL, "name" character varying(50) NOT NULL, CONSTRAINT "PK_8b5cb578fccd34e71fdf65ae3b9" PRIMARY KEY ("breed_id"))`);
         await queryRunner.query(`CREATE TABLE "users" ("user_id" uuid NOT NULL DEFAULT uuid_generate_v4(), "email" character varying(100) NOT NULL, "password_hash" character varying(255) NOT NULL, "role" character varying(20) NOT NULL, "is_active" boolean NOT NULL DEFAULT true, "refresh_token_hash" character varying(255), "created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "UQ_97672ac88f789774dd47f7c8be3" UNIQUE ("email"), CONSTRAINT "PK_96aac72f1574b88752e9fb00089" PRIMARY KEY ("user_id"))`);

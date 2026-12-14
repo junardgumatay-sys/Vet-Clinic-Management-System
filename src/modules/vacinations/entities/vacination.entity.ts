@@ -1,10 +1,10 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
 import { Pet } from "../../pets/entities/pet.entity";
 
-@Entity('vacinations')
-export class Vacination {
+@Entity('vaccinations')
+export class Vaccination {
     @PrimaryGeneratedColumn('uuid')
-    vacination_id: string
+    vaccination_id: string
 
     @Column({ type: 'uuid' })
     pet_id: string
@@ -14,7 +14,7 @@ export class Vacination {
     pet: Pet
 
     @Column({ type: 'varchar', length: 100 })
-    vacine_name: string
+    vaccine_name: string
 
     @Column({ type: 'date' })
     administered_date: Date
@@ -24,4 +24,7 @@ export class Vacination {
 
     @CreateDateColumn ({ type: 'timestamp' })
     created_at: Date;
+
+    @DeleteDateColumn({ type: 'timestamp', nullable: true })
+    deleted_at: Date | null;
 }

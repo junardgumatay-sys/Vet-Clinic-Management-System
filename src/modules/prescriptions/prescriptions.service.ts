@@ -6,6 +6,7 @@ import { DataSource, Repository } from 'typeorm';
 import { UpdatePrescriptionDto } from './dto/update-prescription.dto';
 import { PrescriptionDetail } from '../prescription_details/entities/prescription_detail.entity';
 import { Medicine } from '../medicines/entities/medicine.entity';
+import { PaginationDto } from '../../common/dto/pagination.dto';
 
 @Injectable()
 export class PrescriptionsService {
@@ -20,8 +21,12 @@ export class PrescriptionsService {
     return this.prescriptionRepository.save(prescription);
   }
 
-  findAll() {
-    return this.prescriptionRepository.find({
+  async findAll(query: PaginationDto = new PaginationDto()) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 25;
+    const [data, total] = await this.prescriptionRepository.findAndCount({
+      skip: (page - 1) * limit,
+      take: limit,
       relations: {
         medicalRecord: {
           pet: true,
@@ -31,6 +36,7 @@ export class PrescriptionsService {
         },
       },
     });
+    return { data, meta: { total, page, limit, lastPage: Math.ceil(total / limit) } };
   }
 
   async findOne(id: string) {

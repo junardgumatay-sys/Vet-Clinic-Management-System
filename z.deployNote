@@ -12,7 +12,7 @@ FornEnd Needs:
 
         OpenAPI JSON spec (http://localhost:3000/api/docs-json) for auto-generating TypeScript types/hooks
 
-        Seeded test credentials (admin@vetclinic.com / Admin@123) and the auth header format (Authorization: Bearer <access_token>).
+        Seed an administrator using ADMIN_SEED_PASSWORD, ADMIN_SEED_FIRST_NAME, ADMIN_SEED_LAST_NAME, and ADMIN_SEED_PHONE_NUMBER. Keep these values in your deployment secret store. Use Authorization: Bearer <access_token> for authenticated requests.
 
 Run these commands if using cloud
         npm run migration:run && npm run seed

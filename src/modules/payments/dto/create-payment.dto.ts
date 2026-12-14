@@ -1,4 +1,4 @@
-import { IsDateString, IsNotEmpty, IsNumber, IsOptional, IsUUID, Min } from "class-validator";
+import { IsDateString, IsNotEmpty, IsOptional, IsUUID } from "class-validator";
 
 export class CreatePaymentDto {
     @IsUUID()
@@ -12,11 +12,6 @@ export class CreatePaymentDto {
     @IsUUID()
     @IsNotEmpty()
     payment_method_id: string;
-
-    @IsNumber({ maxDecimalPlaces: 2 })
-    @Min(0)
-    @IsNotEmpty()
-    amount: number;
 
     @IsOptional()
     @IsDateString()

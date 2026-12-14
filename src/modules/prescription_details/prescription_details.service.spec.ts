@@ -10,6 +10,7 @@ describe('PrescriptionDetailsService', () => {
   const medicine = {
     medicine_id: 'medicine-id',
     name: 'Medicine',
+    unit_price: 27.5,
     stock_quantity: 10,
   };
   const manager = {
@@ -46,11 +47,14 @@ describe('PrescriptionDetailsService', () => {
       medicine_id: medicine.medicine_id,
       dosage: 'once daily',
       quantity: 3,
-      unit_price: 10,
     });
 
     expect(medicine.stock_quantity).toBe(7);
     expect(manager.save).toHaveBeenCalledWith(medicine);
+    expect(manager.create).toHaveBeenCalledWith(
+      PrescriptionDetail,
+      expect.objectContaining({ unit_price: 27.5 }),
+    );
   });
 
   it('rejects prescription details that exceed available stock', async () => {
@@ -60,7 +64,6 @@ describe('PrescriptionDetailsService', () => {
         medicine_id: medicine.medicine_id,
         dosage: 'once daily',
         quantity: 11,
-        unit_price: 10,
       }),
     ).rejects.toBeInstanceOf(ConflictException);
 

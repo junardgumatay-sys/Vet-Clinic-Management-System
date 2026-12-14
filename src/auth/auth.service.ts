@@ -8,6 +8,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcrypt';
+import { randomBytes } from 'crypto';
 import { UsersService } from '../modules/users/users.service';
 import { User } from '../modules/users/entities/user.entity';
 import { Owner } from '../modules/owners/entities/owner.entity';
@@ -20,6 +21,11 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
 export class AuthService {
+    private readonly dummyPasswordHash = bcrypt.hashSync(
+      randomBytes(32).toString('hex'),
+      10,
+    );
+
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
@@ -153,6 +159,7 @@ export class AuthService {
       user = await this.usersService.findByEmail(email.trim().toLowerCase());
     } catch (error) {
       if (error instanceof NotFoundException) {
+        await bcrypt.compare(pass, this.dummyPasswordHash);
         throw new UnauthorizedException('Invalid credentials');
       }
       throw error;

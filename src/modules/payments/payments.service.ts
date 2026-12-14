@@ -4,21 +4,32 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Payment } from './entities/payment.entity';
 import { Repository } from 'typeorm';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
+import { DataSource } from 'typeorm';
+import { PrescriptionDetail } from '../prescription_details/entities/prescription_detail.entity';
+import { PaginationDto } from '../../common/dto/pagination.dto';
 
 @Injectable()
 export class PaymentsService {
   constructor(
     @InjectRepository(Payment)
-    private readonly paymentRepository: Repository<Payment>
+    private readonly paymentRepository: Repository<Payment>,
+    private readonly dataSource: DataSource,
   ) {}  
 
   create(createPaymentDto: CreatePaymentDto) {
-    const payment = this.paymentRepository.create(createPaymentDto);
-    return this.paymentRepository.save(payment);
+    return this.dataSource.transaction(async (manager) => {
+      const amount = await this.calculateAmount(manager, createPaymentDto.appointment_id);
+      const payment = manager.create(Payment, { ...createPaymentDto, amount });
+      return manager.save(payment);
+    });
   }
 
-  findAll() {
-    return this.paymentRepository.find({
+  async findAll(query: PaginationDto = new PaginationDto()) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 25;
+    const [data, total] = await this.paymentRepository.findAndCount({
+      skip: (page - 1) * limit,
+      take: limit,
       relations: {
         appointment: {
           pet: true,
@@ -29,6 +40,7 @@ export class PaymentsService {
         paymentMethod: true
       },
     });
+    return { data, meta: { total, page, limit, lastPage: Math.ceil(total / limit) } };
   }
 
   async findOne(id: string) {
@@ -51,13 +63,36 @@ export class PaymentsService {
   }
 
   async update(id: string, updatePaymentDto: UpdatePaymentDto) {
-    const payment = await this.findOne(id);
-    Object.assign(payment, updatePaymentDto);
-    return this.paymentRepository.save(payment);
+    return this.dataSource.transaction(async (manager) => {
+      const payment = await manager.findOne(Payment, {
+        where: { payment_id: id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!payment) {
+        throw new NotFoundException(`Payment with ID "${id}" not found`);
+      }
+      Object.assign(payment, updatePaymentDto);
+      payment.amount = await this.calculateAmount(
+        manager,
+        updatePaymentDto.appointment_id ?? payment.appointment_id,
+      );
+      return manager.save(payment);
+    });
   }
 
   async remove(id: string) {
     const payment = await this.findOne(id);
-    return this.paymentRepository.remove(payment);
+    return this.paymentRepository.softRemove(payment);
+  }
+
+  private async calculateAmount(manager: import('typeorm').EntityManager, appointmentId: string) {
+    const result = await manager
+      .createQueryBuilder(PrescriptionDetail, 'detail')
+      .innerJoin('detail.prescription', 'prescription')
+      .innerJoin('prescription.medicalRecord', 'medicalRecord')
+      .select('COALESCE(SUM(detail.quantity * detail.unit_price), 0)', 'amount')
+      .where('medicalRecord.appointment_id = :appointmentId', { appointmentId })
+      .getRawOne<{ amount: string }>();
+    return Number(result?.amount ?? 0);
   }
 }

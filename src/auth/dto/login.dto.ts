@@ -7,7 +7,7 @@ export class LoginDto {
     @IsNotEmpty()
     email: string;
 
-    @ApiProperty({ example: 'Admin@123' })
+    @ApiProperty({ example: 'your-account-password' })
     @IsString()
     @IsNotEmpty()
     password: string;

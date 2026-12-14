@@ -2,14 +2,14 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateVacinationDto } from './dto/create-vacination.dto';
 import { UpdateVacinationDto } from './dto/update-vacination.dto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Vacination } from './entities/vacination.entity';
+import { Vaccination } from './entities/vacination.entity';
 import { Repository } from 'typeorm';
 
 @Injectable()
 export class VacinationsService {
   constructor(
-    @InjectRepository(Vacination)
-    private readonly vacinationsRepo: Repository<Vacination>
+    @InjectRepository(Vaccination)
+    private readonly vacinationsRepo: Repository<Vaccination>
   ){}
 
   create(createVacinationDto: CreateVacinationDto) {
@@ -27,7 +27,7 @@ export class VacinationsService {
 
   async findOne(id: string) {
     const vacination = await this.vacinationsRepo.findOne({
-      where: { vacination_id: id },
+      where: { vaccination_id: id },
       relations: {
         pet: true
       }
@@ -46,7 +46,7 @@ export class VacinationsService {
 
   async remove(id: string) {
     const vacination = await this.findOne(id);
-    return this.vacinationsRepo.remove(vacination);
+    return this.vacinationsRepo.softRemove(vacination);
   }
 
 }

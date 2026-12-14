@@ -1,4 +1,5 @@
 import { IsEmail, IsIn, IsNotEmpty, IsString, MaxLength, MinLength } from "class-validator";
+import { UserRole } from '../../../common/enums/role.enum';
 
 export class CreateUserDto {
     @IsEmail()
@@ -8,12 +9,12 @@ export class CreateUserDto {
 
     @IsString()
     @IsNotEmpty()
-    @MinLength(6)
+    @MinLength(12)
     @MaxLength(255)
     password: string
 
     @IsString()
     @IsNotEmpty()
-    @IsIn([ 'Admin', 'Veterinarian', 'Receptionist', 'Owner' ])
-    role: string
+    @IsIn(Object.values(UserRole))
+    role: UserRole
 }

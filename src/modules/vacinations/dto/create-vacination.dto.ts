@@ -8,7 +8,7 @@ export class CreateVacinationDto {
     @IsString()
     @IsNotEmpty()
     @MaxLength(100)
-    vacine_name: string
+    vaccine_name: string
 
     @IsDateString()
     @IsNotEmpty()

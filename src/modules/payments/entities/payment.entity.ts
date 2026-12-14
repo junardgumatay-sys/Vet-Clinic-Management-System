@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToOne, PrimaryGeneratedColumn } from "typeorm";
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, ManyToOne, OneToOne, PrimaryGeneratedColumn } from "typeorm";
 import { Appointment } from "../../appointments/entities/appointment.entity";
 import { PaymentStatus } from "../../payment_statuses/entities/payment_status.entity";
 import { PaymentMethod } from "../../payment_methods/entities/payment_method.entity";
@@ -37,4 +37,7 @@ export class Payment {
 
     @CreateDateColumn({ type: 'timestamp' })
     created_at: Date;
+
+    @DeleteDateColumn({ type: 'timestamp', nullable: true })
+    deleted_at: Date | null;
 }

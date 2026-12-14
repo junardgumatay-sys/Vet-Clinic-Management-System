@@ -4,21 +4,44 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { MedicalRecord } from './entities/medical_record.entity';
 import { Repository } from 'typeorm';
 import { UpdateMedicalRecordDto } from './dto/update-medical_record.dto';
+import { DataSource } from 'typeorm';
+import { Appointment } from '../appointments/entities/appointment.entity';
+import { PaginationDto } from '../../common/dto/pagination.dto';
 
 @Injectable()
 export class MedicalRecordsService {
   constructor(
     @InjectRepository(MedicalRecord)
-    private readonly medicalRecordsRepo: Repository<MedicalRecord>
+    private readonly medicalRecordsRepo: Repository<MedicalRecord>,
+    private readonly dataSource: DataSource,
   ){}
 
   create(createMedicalRecordDto: CreateMedicalRecordDto) {
-    const medicalRecord = this.medicalRecordsRepo.create(createMedicalRecordDto)
-    return this.medicalRecordsRepo.save(medicalRecord);
+    return this.dataSource.transaction(async (manager) => {
+      const appointment = await manager.findOne(Appointment, {
+        where: { appointment_id: createMedicalRecordDto.appointment_id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!appointment) {
+        throw new NotFoundException(`Appointment with ID "${createMedicalRecordDto.appointment_id}" not found`);
+      }
+      const medicalRecord = manager.create(MedicalRecord, {
+        ...createMedicalRecordDto,
+        pet_id: appointment.pet_id,
+        vet_id: appointment.vet_id,
+        visit_date: appointment.appointment_date,
+      });
+      return manager.save(medicalRecord);
+    });
   }
 
-  findAll() {
-    return this.medicalRecordsRepo.find({
+  async findAll(query: PaginationDto = new PaginationDto(), ownerUserId?: string) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 25;
+    const [data, total] = await this.medicalRecordsRepo.findAndCount({
+      where: ownerUserId ? { pet: { owner: { user_id: ownerUserId } } } : {},
+      skip: (page - 1) * limit,
+      take: limit,
       relations : {
         pet: {
           owner: true,
@@ -35,11 +58,15 @@ export class MedicalRecordsService {
         }
       }
     });
+    return { data, meta: { total, page, limit, lastPage: Math.ceil(total / limit) } };
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, ownerUserId?: string) {
     const medicalRecord = await this.medicalRecordsRepo.findOne({
-      where: { record_id: id },
+      where: {
+        record_id: id,
+        ...(ownerUserId && { pet: { owner: { user_id: ownerUserId } } }),
+      },
       relations: {
         pet: {
           owner: true,
@@ -70,7 +97,7 @@ export class MedicalRecordsService {
 
   async remove(id: string) {
     const medicalRecord = await this.findOne(id);
-    return this.medicalRecordsRepo.remove(medicalRecord);
+    return this.medicalRecordsRepo.softRemove(medicalRecord);
   }
 
 }

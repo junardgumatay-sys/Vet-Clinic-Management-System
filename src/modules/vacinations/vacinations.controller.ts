@@ -3,10 +3,13 @@ import { VacinationsService } from './vacinations.service';
 import { CreateVacinationDto } from './dto/create-vacination.dto';
 import { UpdateVacinationDto } from './dto/update-vacination.dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Roles } from '../../auth/decorators/roles.decorator';
+import { CLINICAL_STAFF_ROLES } from '../../auth/role-groups';
 
-@ApiTags('Vacinations')
+@ApiTags('Vaccinations')
 @ApiBearerAuth()
-@Controller('vacinations')
+@Controller('vaccinations')
+@Roles(...CLINICAL_STAFF_ROLES)
 export class VacinationsController {
   constructor(private readonly vacinationsService: VacinationsService) {}
 

@@ -9,6 +9,7 @@ import {
     MinLength,
     ValidateIf,
 } from 'class-validator';
+import { UserRole } from '../../common/enums/role.enum';
 
 export class RegisterDto {
     @ApiProperty({ example: 'juan.delacruz@email.com', maxLength: 100 })
@@ -17,22 +18,22 @@ export class RegisterDto {
     @MaxLength(100)
     email: string;
 
-    @ApiProperty({ example: 'StrongPass@123', minLength: 6, maxLength: 255 })
+    @ApiProperty({ example: 'StrongPass@123', minLength: 12, maxLength: 255 })
     @IsString()
     @IsNotEmpty()
-    @MinLength(6)
+    @MinLength(12)
     @MaxLength(255)
     password: string;
 
     @ApiProperty({
         example: 'Owner',
-        enum: ['Admin', 'Veterinarian', 'Receptionist', 'Owner'],
+        enum: Object.values(UserRole),
         description: 'Public registration only accepts Owner; staff roles require an Admin.',
     })
     @IsString()
     @IsNotEmpty()
-    @IsIn(['Admin', 'Veterinarian', 'Receptionist', 'Owner'])
-    role: string;
+    @IsIn(Object.values(UserRole))
+    role: UserRole;
 
     @ApiProperty({ example: 'Juan', maxLength: 50 })
     @IsString()

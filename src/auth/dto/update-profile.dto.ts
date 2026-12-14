@@ -52,7 +52,7 @@ export class UpdateProfileDto {
   })
   @IsOptional()
   @IsString()
-  @MinLength(6)
+  @MinLength(12)
   @MaxLength(255)
   new_password?: string;
 }

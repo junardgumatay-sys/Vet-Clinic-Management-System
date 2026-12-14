@@ -1,4 +1,4 @@
-import { IsInt, IsNotEmpty, IsNumber, IsString, IsUUID, Max, MaxLength, Min } from "class-validator";
+import { IsInt, IsNotEmpty, IsString, IsUUID, MaxLength, Min } from "class-validator";
 
 export class CreatePrescriptionDetailDto {
     @IsUUID()
@@ -19,8 +19,4 @@ export class CreatePrescriptionDetailDto {
     @IsNotEmpty()
     quantity: number;
     
-    @IsNumber({ maxDecimalPlaces: 2 })
-    @Min(0)
-    @IsNotEmpty()
-    unit_price: number;
 }

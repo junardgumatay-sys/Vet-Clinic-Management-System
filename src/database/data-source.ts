@@ -11,5 +11,5 @@ export const AppDataSource = new DataSource({
     entities: ['src/**/*.entity.ts'],
     migrations: ['src/database/migrations/*.ts'],
     synchronize: false,
-    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
+    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : false,
 });

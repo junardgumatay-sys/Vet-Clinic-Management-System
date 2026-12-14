@@ -1,8 +1,9 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Check, Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import { UserRole } from "../../../common/enums/role.enum";
 import { Exclude } from "class-transformer";
 
 @Entity('users')
+@Check('CHK_users_role', `"role" IN ('Admin', 'Veterinarian', 'Receptionist', 'Owner')`)
 export class User {
     @PrimaryGeneratedColumn('uuid')
     user_id: string
@@ -14,13 +15,14 @@ export class User {
     @Column({ type: 'varchar', length: 255 })
     password_hash: string
 
-    @Column({ type: 'varchar', length: 20, enum: UserRole, })
-    role: string
+    @Column({ type: 'varchar', length: 20 })
+    role: UserRole
 
     @Column({ type: 'boolean', default: true })
     is_active: boolean
 
     @Column({ type: 'varchar', length: 255, nullable: true })
+    @Exclude()
     refresh_token_hash: string | null
 
     @CreateDateColumn({ type: 'timestamp' })

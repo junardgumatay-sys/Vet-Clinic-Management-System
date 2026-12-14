@@ -30,7 +30,7 @@ export class PrescriptionDetailsService {
 
       const detail = manager.create(
         PrescriptionDetail,
-        createPrescriptionDetailDto,
+        { ...createPrescriptionDetailDto, unit_price: medicine.unit_price ?? 0 },
       );
       return manager.save(detail);
     });
@@ -94,6 +94,7 @@ export class PrescriptionDetailsService {
       }
 
       Object.assign(detail, updatePrescriptionDetailDto);
+      detail.unit_price = nextMedicine.unit_price ?? 0;
       return manager.save(detail);
     });
   }

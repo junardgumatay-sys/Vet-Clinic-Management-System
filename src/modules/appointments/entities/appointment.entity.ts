@@ -1,9 +1,10 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
 import { Pet } from "../../pets/entities/pet.entity";
 import { Veterinarian } from "../../veterinarians/entities/veterinarian.entity";
 import { AppointmentStatus } from "../../appointment_statuses/entities/appointment_status.entity";
 
 @Entity('appointments')
+@Index('IDX_appointments_vet_date', ['vet_id', 'appointment_date'])
 export class Appointment {
     @PrimaryGeneratedColumn('uuid')
     appointment_id: string

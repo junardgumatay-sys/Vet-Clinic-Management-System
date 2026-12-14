@@ -3,10 +3,13 @@ import { MedicinesService } from './medicines.service';
 import { CreateMedicineDto } from './dto/create-medicine.dto';
 import { UpdateMedicineDto } from './dto/update-medicine.dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Roles } from '../../auth/decorators/roles.decorator';
+import { STAFF_ROLES } from '../../auth/role-groups';
 
 @ApiTags('Medicines')
 @ApiBearerAuth()
 @Controller('medicines')
+@Roles(...STAFF_ROLES)
 export class MedicinesController {
   constructor(private readonly medicinesService: MedicinesService) {}
 

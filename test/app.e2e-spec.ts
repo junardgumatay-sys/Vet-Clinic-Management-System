@@ -1,5 +1,6 @@
+import 'dotenv/config';
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource, DeepPartial } from 'typeorm';
 import * as bcrypt from 'bcrypt';
@@ -12,6 +13,10 @@ import { Veterinarian } from '../src/modules/veterinarians/entities/veterinarian
 import { Owner } from '../src/modules/owners/entities/owner.entity';
 import { Pet } from '../src/modules/pets/entities/pet.entity';
 import { AppointmentStatus } from '../src/modules/appointment_statuses/entities/appointment_status.entity';
+import { UserRole } from '../src/common/enums/role.enum';
+import { configureApp } from '../src/configure-app';
+
+const api = '/api/v1';
 
 describe('Appointments & RBAC Lifecycle (e2e)', () => {
   let app: INestApplication;
@@ -24,24 +29,27 @@ describe('Appointments & RBAC Lifecycle (e2e)', () => {
   let testVetId: string;
   let testPetId: string;
   let scheduledStatusId: string;
+  let otherOwnerPetId: string;
   const testDate = '2026-12-15T10:00:00.000Z';
   const rescheduledDate = '2026-12-15T11:00:00.000Z';
 
   beforeAll(async () => {
+    if (process.env.NODE_ENV !== 'test' || !process.env.DB_NAME?.toLowerCase().endsWith('_test')) {
+      throw new Error('E2E tests require NODE_ENV=test and a DB_NAME ending in _test');
+    }
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 
-    app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app = configureApp(moduleFixture.createNestApplication(), { isProduction: false });
     await app.init();
 
     dataSource = app.get(DataSource);
 
     // 1. Login as seeded Admin
     const adminLogin = await request(app.getHttpServer())
-      .post('/auth/login')
-      .send({ email: 'admin@vetclinic.com', password: 'Admin@123' });
+      .post(`${api}/auth/login`)
+      .send({ email: 'admin@vetclinic.com', password: process.env.ADMIN_SEED_PASSWORD });
     expect([200, 201]).toContain(adminLogin.status);
     adminToken = adminLogin.body.access_token;
 
@@ -54,13 +62,13 @@ describe('Appointments & RBAC Lifecycle (e2e)', () => {
         userRepo.create({
           email: ownerEmail,
           password_hash: await bcrypt.hash('Owner@123', 10),
-          role: 'OWNER' as User['role'],
+          role: UserRole.OWNER,
         }),
       );
     }
 
     const ownerLogin = await request(app.getHttpServer())
-      .post('/auth/login')
+      .post(`${api}/auth/login`)
       .send({ email: ownerEmail, password: 'Owner@123' });
     expect([200, 201]).toContain(ownerLogin.status);
     ownerToken = ownerLogin.body.access_token;
@@ -77,7 +85,7 @@ describe('Appointments & RBAC Lifecycle (e2e)', () => {
         userRepo.create({
           email: 'e2e-vet@vetclinic.com',
           password_hash: await bcrypt.hash('Vet@123', 10),
-          role: 'VET' as User['role'],
+          role: UserRole.VETERINARIAN,
         }),
       );
     }
@@ -143,6 +151,36 @@ describe('Appointments & RBAC Lifecycle (e2e)', () => {
       pet = await petRepo.save(petRepo.create(petData));
     }
     testPetId = pet.pet_id;
+
+    const otherOwnerEmail = 'e2e-other-owner@vetclinic.com';
+    let otherOwnerUser = await userRepo.findOneBy({ email: otherOwnerEmail });
+    if (!otherOwnerUser) {
+      otherOwnerUser = await userRepo.save(userRepo.create({
+        email: otherOwnerEmail,
+        password_hash: await bcrypt.hash('OtherOwner@123', 10),
+        role: UserRole.OWNER,
+      }));
+    }
+    let otherOwnerProfile = await ownerRepo.findOneBy({ user_id: otherOwnerUser.user_id });
+    if (!otherOwnerProfile) {
+      otherOwnerProfile = await ownerRepo.save(ownerRepo.create({
+        user_id: otherOwnerUser.user_id,
+        first_name: 'Other',
+        last_name: 'Owner',
+        phone_number: '09172222222',
+      }));
+    }
+
+    let otherPet = await petRepo.findOneBy({ name: 'E2E-Other-Pet' });
+    if (!otherPet) {
+      otherPet = await petRepo.save(petRepo.create({
+        name: 'E2E-Other-Pet',
+        gender: 'Female',
+        owner_id: otherOwnerProfile.owner_id,
+        breed_id: breed.breed_id,
+      }));
+    }
+    otherOwnerPetId = otherPet.pet_id;
   });
 
   afterAll(async () => {
@@ -151,22 +189,64 @@ describe('Appointments & RBAC Lifecycle (e2e)', () => {
 
   it('RBAC: POST /species -> returns 403 Forbidden for OWNER role', () => {
     return request(app.getHttpServer())
-      .post('/species')
+      .post(`${api}/species`)
       .set('Authorization', `Bearer ${ownerToken}`)
       .send({ name: 'Dinosaur' })
       .expect(403);
   });
 
+  it('RBAC: blocks owners from owner directories, billing, and staff management', async () => {
+    await request(app.getHttpServer())
+      .get(`${api}/owners`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .expect(403);
+    await request(app.getHttpServer())
+      .get(`${api}/payments`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .expect(403);
+    await request(app.getHttpServer())
+      .post(`${api}/receptionists`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({})
+      .expect(403);
+  });
+
+  it('scopes pet reads and appointment creation to the authenticated owner', async () => {
+    const ownPets = await request(app.getHttpServer())
+      .get(`${api}/pets`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .expect(200);
+    expect(ownPets.body.map((pet: Pet) => pet.pet_id)).toContain(testPetId);
+    expect(ownPets.body.map((pet: Pet) => pet.pet_id)).not.toContain(otherOwnerPetId);
+
+    await request(app.getHttpServer())
+      .get(`${api}/pets/${otherOwnerPetId}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .expect(404);
+
+    await request(app.getHttpServer())
+      .post(`${api}/appointments`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({
+        pet_id: otherOwnerPetId,
+        vet_id: testVetId,
+        appointment_status_id: scheduledStatusId,
+        appointment_date: testDate,
+        reason: 'Unauthorized pet booking',
+      })
+      .expect(404);
+  });
+
   it('Validation: GET /appointments/not-a-uuid -> returns 400 Bad Request (ParseUUIDPipe)', () => {
     return request(app.getHttpServer())
-      .get('/appointments/not-a-uuid')
+      .get(`${api}/appointments/not-a-uuid`)
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(400);
   });
 
   it('POST /appointments -> creates an appointment (201)', async () => {
     const res = await request(app.getHttpServer())
-      .post('/appointments')
+      .post(`${api}/appointments`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         pet_id: testPetId,
@@ -183,7 +263,7 @@ describe('Appointments & RBAC Lifecycle (e2e)', () => {
 
   it('POST /appointments -> returns 409 Conflict when double-booking same vet & time', () => {
     return request(app.getHttpServer())
-      .post('/appointments')
+      .post(`${api}/appointments`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         pet_id: testPetId,
@@ -197,7 +277,7 @@ describe('Appointments & RBAC Lifecycle (e2e)', () => {
 
   it('GET /appointments/:id -> retrieves appointment with relations (200)', async () => {
     const res = await request(app.getHttpServer())
-      .get(`/appointments/${createdAppointmentId}`)
+      .get(`${api}/appointments/${createdAppointmentId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
 
@@ -208,7 +288,7 @@ describe('Appointments & RBAC Lifecycle (e2e)', () => {
 
   it('PATCH /appointments/:id -> reschedules appointment without self-conflict (200)', async () => {
     const res = await request(app.getHttpServer())
-      .patch(`/appointments/${createdAppointmentId}`)
+      .patch(`${api}/appointments/${createdAppointmentId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ appointment_date: rescheduledDate })
       .expect(200);
@@ -218,7 +298,7 @@ describe('Appointments & RBAC Lifecycle (e2e)', () => {
 
   it('DELETE /appointments/:id -> deletes the test appointment (200)', () => {
     return request(app.getHttpServer())
-      .delete(`/appointments/${createdAppointmentId}`)
+      .delete(`${api}/appointments/${createdAppointmentId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
   });

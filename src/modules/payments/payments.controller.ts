@@ -1,12 +1,16 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe, Query } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Roles } from '../../auth/decorators/roles.decorator';
+import { UserRole } from '../../common/enums/role.enum';
+import { PaginationDto } from '../../common/dto/pagination.dto';
 
 @ApiTags('Payments')
 @ApiBearerAuth()
 @Controller('payments')
+@Roles(UserRole.ADMIN, UserRole.RECEPTIONIST)
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
@@ -16,8 +20,8 @@ export class PaymentsController {
   }
 
   @Get()
-  findAll() {
-    return this.paymentsService.findAll();
+  findAll(@Query() query: PaginationDto) {
+    return this.paymentsService.findAll(query);
   }
 
   @Get(':id')

@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToOne, PrimaryGeneratedColumn } from "typeorm";
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, ManyToOne, OneToOne, PrimaryGeneratedColumn } from "typeorm";
 import { Pet } from "../../pets/entities/pet.entity";
 import { Veterinarian } from "../../veterinarians/entities/veterinarian.entity";
 import { Appointment } from "../../appointments/entities/appointment.entity";
@@ -40,4 +40,7 @@ export class MedicalRecord {
 
     @CreateDateColumn({ type: 'timestamp' })
     created_at: Date
+
+    @DeleteDateColumn({ type: 'timestamp', nullable: true })
+    deleted_at: Date | null
 }
