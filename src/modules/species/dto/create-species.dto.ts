@@ -6,7 +6,7 @@ export class CreateSpeciesDto {
     @MaxLength(50)
     name: string;
 
-    @IsNotEmpty()
+    @IsOptional()
     @MaxLength(255)
     @IsString()
     description: string;
