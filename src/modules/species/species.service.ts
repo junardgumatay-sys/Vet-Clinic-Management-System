@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateSpeciesDto } from './dto/create-species.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Species } from './entities/species.entity';
@@ -18,5 +18,17 @@ export class SpeciesService {
 
   findAll() {
     return this.speciesRepo.find();
+  }
+
+  findOne(id: string) {
+    return this.speciesRepo.findOne({ where: { species_id: id } });
+  }
+
+  async remove(id: string) {
+    const species = await this.findOne(id);
+    if (!species) {
+      throw new NotFoundException(`Species with id ${id} not found`);
+    }
+    return this.speciesRepo.remove(species);
   }
 }

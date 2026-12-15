@@ -23,4 +23,9 @@ export class SpecialtiesController {
   findAll() {
     return this.specialtiesService.findAll();
   }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.specialtiesService.remove(id);
+  }
 }
