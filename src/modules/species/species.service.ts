@@ -29,6 +29,7 @@ export class SpeciesService {
     if (!species) {
       throw new NotFoundException(`Species with id ${id} not found`);
     }
-    return this.speciesRepo.remove(species);
+    species.isactive = false;
+    return this.speciesRepo.save(species);
   }
 }

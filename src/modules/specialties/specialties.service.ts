@@ -29,6 +29,7 @@ export class SpecialtiesService {
     if (!specialty) {
       throw new NotFoundException(`Specialty with id ${id} not found`);
     }
-    return this.specialtiesRepo.remove(specialty);
+    specialty.isactive = false;
+    return this.specialtiesRepo.save(specialty);
   }
 }

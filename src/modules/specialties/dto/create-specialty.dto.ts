@@ -1,8 +1,16 @@
-import { IsNotEmpty, IsString, MaxLength } from "class-validator";
+import { IsBoolean, IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
 
 export class CreateSpecialtyDto {
     @IsString()
     @IsNotEmpty()
     @MaxLength(100)
     name: string
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(255)
+    description: string
+    
+    @IsBoolean()
+    isactive: boolean
 }

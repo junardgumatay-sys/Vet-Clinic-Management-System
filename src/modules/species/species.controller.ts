@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe } from '@nestjs/common';
 import { SpeciesService } from './species.service';
 import { CreateSpeciesDto } from './dto/create-species.dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -22,5 +22,10 @@ export class SpeciesController {
   @Roles(...ALL_USER_ROLES)
   findAll() {
     return this.speciesService.findAll();
+  }
+
+  @Delete(':id')
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.speciesService.remove(id);
   }
 }
